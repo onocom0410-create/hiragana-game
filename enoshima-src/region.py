@@ -116,11 +116,14 @@ class Region:
         nx,ny=len(xs),len(ys);i=(np.arange(ny-1)[:,None]*nx+np.arange(nx-1)).ravel()
         f=np.r_[np.c_[i,i+1,i+nx+1],np.c_[i,i+nx+1,i+nx]];uv=np.c_[(X.ravel()-r.x0)/(r.x1-r.x0),(Y.ravel()-r.y0)/(r.y1-r.y0)]
         return np.c_[X.ravel(),Y.ravel(),z],f,uv
+    def level(r,x,y):
+        """height of the river surface"""
+        if not hasattr(r,'_wh'): r._wh=nd.gaussian_filter(np.where(r.w['riv']>0,r.w['h'],0),4)/np.maximum(nd.gaussian_filter((r.w['riv']>0).astype('f4'),4),1e-3)
+        return nd.map_coordinates(r._wh,[(np.atleast_1d(y)-Wd.Y0)/Wd.RES-.5,(np.atleast_1d(x)-Wd.X0)/Wd.RES-.5],order=1,mode='nearest')*ZX-.9
     def river(r,step=4.):
         """river surface only (sea is a separate plane)"""
         xs=np.arange(r.x0,r.x1+.1,step);ys=np.arange(r.y0,r.y1+.1,step);X,Y=np.meshgrid(xs,ys);m=(r.at(nd.maximum_filter(r.riv,int(20/r.tres)),X.ravel(),Y.ravel())>.25)&(r.at(r.sea,X.ravel(),Y.ravel())<.9)
-        h=nd.gaussian_filter(np.where(r.w['riv']>0,r.w['h'],0),4)/np.maximum(nd.gaussian_filter((r.w['riv']>0).astype('f4'),4),1e-3)
-        z=nd.map_coordinates(h,[(Y.ravel()-Wd.Y0)/Wd.RES-.5,(X.ravel()-Wd.X0)/Wd.RES-.5],order=1,mode='nearest')*ZX-.9
+        z=r.level(X.ravel(),Y.ravel())
         nx,ny=len(xs),len(ys);i=(np.arange(ny-1)[:,None]*nx+np.arange(nx-1)).ravel();f=np.r_[np.c_[i,i+1,i+nx+1],np.c_[i,i+nx+1,i+nx]];f=f[m[f].any(1)]
         u,inv=np.unique(f,return_inverse=True);return np.c_[X.ravel(),Y.ravel(),z][u],inv.reshape(-1,3)
     def houses(r,detail=None,skip=None,maxd=None,path=None):
@@ -245,7 +248,11 @@ def bridges(r):
                 tt=mm.v[mm.f[8]];  # orient: road surface must face up
                 if np.cross(tt[1]-tt[0],tt[2]-tt[0])[2]<0: mm.f=mm.f[:,::-1]
                 out.add(mm);from kit import cyl
-                for a_ in range(3,len(P)-2,6 if ln<150 else 5): out.add(cyl(min(1.1,w_*.3),z[a_]+5,'#cfc8ba',n=8,z=-5).T(P[a_][0],P[a_][1],0))
+                for a_ in range(3,len(P)-2,6 if ln<150 else 5):
+                    out.add(cyl(min(1.1,w_*.3),z[a_]+5,'#cfc8ba',n=8,z=-5).T(P[a_][0],P[a_][1],0))
+                    wv=max(.35 if r.at(r.sea,*P[a_])[0]>.2 else -9,float(r.level(*P[a_])[0]) if r.at(r.riv,*P[a_])[0]>.2 else -9)
+                    if wv>-9 and getattr(r,"tidal",False): wv=.35
+                    if wv>-9: out.add(cyl(min(1.1,w_*.3)*1.7,.3,'#eefaf8',n=14,z=wv-.12).T(P[a_][0],P[a_][1],0))  # foam collar where the pier meets the water
     return out
 Region.bridges=bridges
 
