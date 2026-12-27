@@ -78,7 +78,8 @@ def roof(w,d,h,c,over=.5,curve=.0,z=0,ridge=.55,hip=True,n=7,thick=.25):
     m.add(M(v,f,c))
     lo=v[:8].copy();up=lo.copy();lo[:,2]-=thick
     m.add(M(np.r_[lo,up],[t for j in range(8) for t in([j,(j+1)%8,(j+1)%8+8],[j,(j+1)%8+8,j+8])],np.clip(hx(c)*.7 if isinstance(c,str) else np.array(c)*.7,0,1)))
-    m.add(M(np.r_[lo,[[0,0,thick*1.5]]],[[8,(j+1)%8,j] for j in range(8)],'#6b4a35'))
+    k=max(2,n//2+1);un=v[:k*8]-[0,0,thick]  # the soffit follows the roof, so it never cuts through a swept-up corner
+    m.add(M(un,[t for i in range(k-1) for j in range(8) for t in([i*8+j,(i+1)*8+(j+1)%8,i*8+(j+1)%8],[i*8+j,(i+1)*8+j,(i+1)*8+(j+1)%8])],'#6b4a35'))
     m.add(box(2*rx+.3,.5*thick*2,thick*1.6,np.clip((hx(c) if isinstance(c,str) else np.array(c))*.82,0,1),z=h-thick*.4))
     return m.T(0,0,z)
 # ---------- SDF modelling
