@@ -73,9 +73,9 @@ def yuki():
     m.add(lathe([(.46,.90),(.47,.92),(.25,1.08),(.03,1.26),(0,1.27)],'#d8b468',20),lathe([(0,1.0),(.45,.905)],'#a98442',20))
     for i in range(20):
         a=i*math.pi/10;m.add(tube([(.46*math.cos(a),.46*math.sin(a),.925),(.04*math.cos(a),.04*math.sin(a),1.265)],.008,'#b38d48',4,False,False))
-    a=np.linspace(0,2*math.pi,25);m.add(tube(np.c_[np.cos(a)*.35,np.sin(a)*.34,np.full(25,.46)],.06,'#d8433d',8,cap=False),tube([(.15,-.36,.46),(.20,-.45,.36),(.21,-.48,.2)],[.06,.065,.075],'#d8433d',8))
+    a=np.linspace(0,2*math.pi,25);m.add(tube(np.c_[np.cos(a)*.445,np.sin(a)*.425,np.full(25,.44)],.055,'#d8433d',8,cap=False),tube([(.25,-.36,.43),(.29,-.44,.33),(.30,-.44,.16)],[.055,.06,.07],'#d8433d',8))
     for s in(-1,1): m.add(ball(1,'#3b7dc4',12).S(.1,.09,.12).T(s*.47,-.1,.42))
-    return m,faces(-.325,.72,.085,.125)
+    return m,faces(-.372,.745,.085,.125)
 # ---------- boss: Gozu, five gentle sea-dragon heads (from the Enoshima five-headed-dragon folk tale; own design)
 def dragon_head():
     t1,t2,cr='#1f9d94','#157a80','#ffe9b8'
