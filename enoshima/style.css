@@ -17,6 +17,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .fr i.x{background:none;border:4px dashed #e0a24a}@keyframes pop{0%{transform:scale(.2)}60%{transform:scale(1.35)}}
 .op{font-size:34px;line-height:1}
 #count{position:fixed;z-index:6;left:50%;top:41%;transform:translate(-50%,-50%);font-size:min(46vw,260px);line-height:1;color:#fff;-webkit-text-stroke:14px var(--ai);paint-order:stroke fill;opacity:0;pointer-events:none;white-space:nowrap}#count.go{animation:cnt .8s ease-out}#count.rc{top:31%;font-size:min(27vw,15vh)}#count.w{font-size:min(17vw,110px);-webkit-text-stroke-width:12px}
+#count.m{top:76%}
 @keyframes cnt{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}35%{transform:translate(-50%,-50%) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
 #say{position:fixed;z-index:5;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ai);color:#fff;border-radius:20px;padding:10px 20px;font-size:clamp(18px,5vw,24px);text-align:center;text-wrap:balance}
 .scr{position:fixed;inset:0;z-index:10}
