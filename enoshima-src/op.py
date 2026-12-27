@@ -87,7 +87,7 @@ class Film:
             for cx,cy in((-12,-88),(38,-88)):
                 z=r.H(cx,cy)[0];o=mesh('isl',lathe([(0,.5),(11,.5),(12,.25),(12,-1)],'#8fc765',36),f.mt);o.location=(cx,cy,z);o.scale=(1.5,1,1)
                 for i,(a_,b_) in enumerate(((-9,-2),(-3,4),(3,-4),(9,2),(0,0))): o=bpy.data.objects.new('t',mesh('t',A.TREES['green'](i,2.),f.leaf(),False));bpy.context.collection.objects.link(o);o.location=(cx+a_,cy+b_,z+.4);f.tr.append((o,cx+a_,cy+b_,7.,i))
-                for i in range(4): an=i*1.571+.6+cx*.1;o=mesh('bus',A.bus(['#e4572e','#2a8fbd','#3f9b57','#f0b429'][i]),f.mt);o.location=(cx+25*math.cos(an),cy+18.5*math.sin(an),z+.1);o.rotation_euler[2]=math.atan2(18.5*math.cos(an),-25*math.sin(an))+math.pi/2;o.scale=(1.5,)*3;f.bus=getattr(f,'bus',[])+[(o,cx,cy,an)]
+                for i in range(4): an=i*1.571+.6+(.785 if cx>0 else 0);o=mesh('bus',A.bus(['#e4572e','#2a8fbd','#3f9b57','#f0b429'][i]),f.mt);o.location=(cx+22.5*math.cos(an),cy+18.5*math.sin(an),z+.1);o.rotation_euler[2]=math.atan2(18.5*math.cos(an),-22.5*math.sin(an))+math.pi/2;o.scale=(1.5,)*3;f.bus=getattr(f,'bus',[])+[(o,cx,cy,an)]
         # trams
         f.tram=[]
         if name in('natsu','eki'):
@@ -214,7 +214,7 @@ class Film:
         f.bird['tail'][0].rotation_euler=(-.42-.1*math.sin(ph*.5),0,0)
         for i,o in enumerate(f.tram):
             L=f.rl();q=(60+t*15-i*17) if f.n=='eki' else f.tq(t)-i*17;p,ta=L(q);o.location=(p[0],p[1],(p[2] if len(p)>2 else r.H(p[0],p[1])[0])+.45);o.rotation_euler[2]=math.atan2(ta[1],ta[0])+math.pi/2
-        for o,cx,cy,an in getattr(f,'bus',[]): an=an+t*.24;o.location.x=cx+25*math.cos(an);o.location.y=cy+18.5*math.sin(an);o.rotation_euler[2]=math.atan2(18.5*math.cos(an),-25*math.sin(an))+math.pi/2
+        for o,cx,cy,an in getattr(f,'bus',[]): an=an+t*.24;o.location.x=cx+22.5*math.cos(an);o.location.y=cy+18.5*math.sin(an);o.rotation_euler[2]=math.atan2(18.5*math.cos(an),-22.5*math.sin(an))+math.pi/2
         for i,o in enumerate(f.boats): o.location.z=.2+.3*math.sin(t*1.3+i);o.rotation_euler[0]=.05*math.sin(t*1.1+i*2);o.rotation_euler[1]=.07*math.sin(t*.9+i)
         if f.n=='umi':
             END=(-1195,-4698);vv=np.array([(-745 if t<10.4 else END[0])-cm[0],(-3830 if t<10.4 else END[1])-cm[1]]);vv/=np.linalg.norm(vv);ux,uy=vv[1],-vv[0]
