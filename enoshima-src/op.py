@@ -38,10 +38,11 @@ class Film:
         # the end card needs a clean hillside: no large block right under the camera
         big={tuple(b['c']) for b in r.B if name=='umi' and b['a']>170 and math.hypot(b['c'][0]+690,b['c'][1]+4170)<105}
         lm=[('bigstation',0,-4,4,1.45)] if name=='eki' else [('hall',141,1124,0,1.5)] if name=='fuyu' else [('candle',-773,-4287,0,1.45),('gate',-631,-4194,20,1.6),('torii',-585,-3985,20,1.7),('shrine',-690,-4215,30,1.),('station',-354,-3190,60,1.)] if name=='umi' else []
-        clear2=lambda x,y:((x>-90)&(x<90)&(y<-14)&(y>-150))
+        clear2=lambda x,y:((x>-170)&(x<90)&(y<-14)&(y>-150))
         skip=lambda x,y:any(math.hypot(x-a,y-b)<(0 if k=='bigstation' else 30 if k=='hall' else 24 if k=='station' else 17)*s_ for k,a,b,_,s_ in lm) or (name=='eki' and clear(x,y)) or (x,y) in big
         import shapely as _sh;r.bm=r.draw([_sh.Polygon(b['q']) for b in r.B if len(b['q'])>2 and not skip(*b['c'])])
-        if name=='eki': r.rail=np.where(clear2(r.X,r.Y),0,r.rail)
+        if name=='eki':
+            import shapely as _s2;pz=_s2.box(-170,-150,90,-14);r.rails=[(g.difference(pz),n) for g,n in r.rails if not g.difference(pz).is_empty];r.rail=np.where(clear2(r.X,r.Y),0,r.rail)
         r.tidal=name=='umi';r.paved=.9 if name=='eki' else 0;f.mt=mat('paper',.88,.12,grain=1.2);f.sm=mat('soft',.55,.3);tmp=f'{Wd.D}/op_{name}.png'
         if not os.path.exists(tmp): 
             from PIL import Image;Image.fromarray((np.clip(r.texture(),0,1)[::-1]*255).astype('u1')).save(tmp)
@@ -170,7 +171,7 @@ class Film:
             if f.n=='eki':
                 q=np.clip((u-.14)/.72,0,1);q=q*q*(3-2*q);cs=CubicSpline(np.linspace(0,1,5),np.array(c['bird'],float));bird=cs(q);dr=cs(min(1,q+.02),1);bank=0
             else:
-                side=np.array([-d[1],d[0],0]);side/=np.linalg.norm(side);e1=np.clip((t-2.2)/1.4,0,1)*np.clip((8.5-t)/1.5,0,1);e2=np.clip((t-9.6)/1.6,0,1);e1,e2=[q*q*(3-2*q) for q in(e1,e2)];f.e2=e2;bird=cm+d*(12.5-4.*e2)+[0,0,-1.9+.5*math.sin(t*2.)-.2*e2]+side*(1.3*math.sin(t*1.1)*(1-e1)*(1-e2)+3.0*e1+2.15*e2);dr=d.copy();bank=-.3*math.cos(t*1.1)*(1-e2);rl_=np.clip((t-6.1)/1.15,0,1);f.roll=2*math.pi*rl_*rl_*(3-2*rl_)
+                side=np.array([-d[1],d[0],0]);side/=np.linalg.norm(side);e1=np.clip((t-2.2)/1.4,0,1)*np.clip((8.5-t)/1.5,0,1);e2=np.clip((t-9.6)/1.6,0,1);e1,e2=[q*q*(3-2*q) for q in(e1,e2)];f.e2=e2;bird=cm+d*(12.5-4.*e2)+[0,0,-1.9+.5*math.sin(t*2.)-.2*e2]+side*(1.3*math.sin(t*1.1)*(1-e1)*(1-e2)+3.0*e1+2.15*e2);dr=d.copy();bank=-.3*math.cos(t*1.1)*(1-e2);rl_=np.clip((t-6.1)/1.15,0,1);f.roll=2*math.pi*rl_*rl_*(3-2*rl_);bird=bird+np.array([0,0,1.25])*(1-math.cos(f.roll))-side*1.25*math.sin(f.roll)
         if not hasattr(f,'top'):
             f.top=np.zeros(len(f.hc));np.maximum.at(f.top,f.hi,f.hv[:,2])
         nb=np.hypot(f.hc[:,0]-cm[0],f.hc[:,1]-cm[1])<f.hw*1.15+6
@@ -232,7 +233,7 @@ class Film:
     def tq(f,t): c=f.c;return c['a']+(c['b']-c['a'])*t/c['T']+50
     def clear_view(f):
         """drop the few houses that would block the lens or stand between it and the tram / bird"""
-        f.dry=True;h=np.zeros(len(f.hc),bool)
+        f.dry=True;f.gone=set();h=np.zeros(len(f.hc),bool)
         for fr in range(0,int(f.c['T']*FPS),4):
             f.frame(fr);cm,bd=f.seen;rad=f.hw*.55;tg=[bd]
             if f.n=='natsu':
@@ -240,7 +241,14 @@ class Film:
             dc=np.hypot(*(f.hc-cm[:2]).T);h|=(dc<rad+8)&(f.top>cm[2]-13)
             for a in tg:
                 v=a-cm;l2=(v[:2]**2).sum();k=np.clip(((f.hc-cm[:2])@v[:2])/l2,0,1);d2=np.hypot(*(cm[:2]+k[:,None]*v[:2]-f.hc).T);h|=(d2<rad+.8)&(k>.02)&(f.top>cm[2]+k*v[2]-.6)&(np.hypot(*(f.hc-a[:2]).T)>rad)
-        f.dry=False;f.hid=h;print('cleared houses',h.sum(),flush=True)
+                if a is bd: continue
+                for o,x,y,sc,ph in f.tr:
+                    if (x,y) in f.gone: continue
+                    w2=np.array([x,y])-cm[:2];k=float(np.clip(w2@v[:2]/l2,0,1));dd=np.hypot(*(k*v[:2]-w2))
+                    if dd<3.2*sc*.5+1.5 and k>.02 and np.hypot(x-a[0],y-a[1])>1 and o.location.z+sc*2.6>cm[2]+k*v[2]: f.gone.add((x,y))
+        for o,x,y,sc,ph in f.tr: o.hide_viewport=False
+        f.tr=[q for q in f.tr if (q[1],q[2]) not in f.gone or (setattr(q[0],'hide_render',True))]
+        f.dry=False;f.hid=h;print('cleared trees',len(f.gone));print('cleared houses',h.sum(),flush=True)
     def rl(f):
         if hasattr(f,'_rl'): return f._rl
         if f.n=='natsu':  # the surveyed rails, exported together with the game stage (includes the bridge deck)

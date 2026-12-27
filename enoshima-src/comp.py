@@ -76,8 +76,8 @@ def compose(k):
             q=u if u<.5 else u;e=.5+.5*math.copysign(abs(2*u-1)**1.12,2*u-1);e=1-e if j%2 else e;C,A=MI[j];x=int((A.width-W)*(1-e) + (W*1.0)*(1-2*e));im.paste(C.crop((x,0,x+W,H)),(0,0),A.crop((x,0,x+W,H)))
     for n,s,T in SHOT:
         if n in LAB and s+.35<t<s+T:
-            r=slip(LAB[n],t-s-.45,T-.45)
-            if r: sl,a=r;im.paste(sl,(int(-sl.width+(sl.width+22*K)*a),int(52*K)),sl)
+            r=slip(LAB[n],t-s-.45,3.9)
+            if r: sl,a=r;sl=sl.resize((int(sl.width*.84),int(sl.height*.84)),Image.LANCZOS);im.paste(sl,(int(-sl.width+(sl.width+22*K)*a),int(52*K)),sl)
     if t<1.: im=Image.blend(Image.new('RGB',(W,H),'#fff6e2'),im,ez(t/1.))
     if t>41.7: title(im,t)
     return im

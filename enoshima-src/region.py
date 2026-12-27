@@ -226,7 +226,7 @@ class Region:
         return [(o[0],float(o[1]),float(o[2]),float(q)-.15,float(o[3]),float(rs.uniform(0,6.28))) for o,q in zip(out,z)]
 def bridges(r):
     """decks wherever a real road / railway crosses water"""
-    out=M();import shapely
+    out=M();import shapely;rl_=shapely.unary_union([g for g,n in r.rails]) if r.rails else shapely.Point(1e7,1e7)
     for g,wd,n in [(g,k,n) for g,k,n in r.roads if k>=5]+[(g,5,'rail') for g,n in r.rails]:
         for q in(g.geoms if hasattr(g,'geoms') else[g]):
             L=q.length
@@ -238,14 +238,15 @@ def bridges(r):
                 if b-a<3: continue
                 P=p[a:b+1:2] if (b-a)<200 else p[a:b+1:4]
                 if len(P)<2: continue
+                if n!='rail' and np.mean([rl_.distance(shapely.Point(*q_))<4.5 for q_ in P])>.3: continue  # do not lay a road deck through the railway deck
                 za,zb=[max(1.2,float(r.H(*p[j],True)[0])) for j in(a,b)];T=np.linspace(0,1,len(P));ln=(b-a)*2.
                 sea=r.at(r.sea,*P[len(P)//2])[0]>.5
                 z=za+(zb-za)*T+np.sin(T*math.pi)*min(3.5 if not sea else 5.,ln*.03)+.35+(1.8*np.minimum(1,np.sin(T*math.pi)*4) if sea else 0)
                 d=np.gradient(P,axis=0);d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9;nn=np.c_[-d[:,1],d[:,0]];w_=wd/2+1.2
-                prof=[(-w_,-.9),(w_,-.9),(w_,.95),(w_-.4,.95),(w_-.4,0),(-w_+.4,0),(-w_+.4,.95),(-w_,.95)];K=len(prof)
+                cb=.95 if n!='rail' else .1;prof=[(-w_,-.9),(w_,-.9),(w_,cb),(w_-.4,cb),(w_-.4,0),(-w_+.4,0),(-w_+.4,cb),(-w_,cb)];K=len(prof)
                 v=np.concatenate([[[*(c+u*o),zz+h] for o,h in prof] for c,u,zz in zip(P,nn,z)]);f=[];c=[]
                 col=[hx('#b8b2a6'),hx('#e8e0d0'),hx('#f7f2e8'),hx('#e8e0d0'),hx('#c9c4bb'),hx('#e8e0d0'),hx('#f7f2e8'),hx('#e8e0d0')]
-                if n=='rail': col[4]=hx('#8d7a66');col[1]=col[7]=col[3]=col[5]=hx('#7f9aa0')
+                if n=='rail': col[4]=hx('#8d7a66');col[2]=col[6]=hx('#84725c');col[1]=col[7]=col[3]=col[5]=hx('#7f9aa0')
                 for a_ in range(len(P)-1):
                     for j in range(K): A,B,C,D=a_*K+j,a_*K+(j+1)%K,(a_+1)*K+(j+1)%K,(a_+1)*K+j;f+=[[A,C,B],[A,D,C]];c+=[col[j]]*2
                 mm=M(v,f);mm.c=np.array(c)
@@ -253,7 +254,7 @@ def bridges(r):
                 if np.cross(tt[1]-tt[0],tt[2]-tt[0])[2]<0: mm.f=mm.f[:,::-1]
                 out.add(mm);from kit import cyl
                 for a_ in range(3,len(P)-2,6 if ln<150 else 5):
-                    out.add(cyl(min(1.1,w_*.3),z[a_]+5,'#cfc8ba',n=8,z=-5).T(P[a_][0],P[a_][1],0))
+                    out.add(cyl(min(1.1,w_*.3),z[a_]+4.2,'#cfc8ba',n=8,z=-5).T(P[a_][0],P[a_][1],0))
                     wv=max(.35 if r.at(r.sea,*P[a_])[0]>.2 else -9,float(r.level(*P[a_])[0]) if r.at(r.riv,*P[a_])[0]>.2 else -9)
                     if wv>-9 and getattr(r,"tidal",False): wv=.35
                     if wv>-9: out.add(cyl(min(1.1,w_*.3)*1.7,.3,'#eefaf8',n=14,z=wv-.12).T(P[a_][0],P[a_][1],0))  # foam collar where the pier meets the water
