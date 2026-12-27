@@ -145,7 +145,7 @@ class Film:
             if f.n=='aki':
                 w_=np.clip((u-.10)/.8,0,1);w_=w_*w_*(3-2*w_);c0=g(s+30);an=-.5+1.25*w_;fd=(g(s+42)-g(s+18));fd=fd/np.linalg.norm(fd);sd=np.array([-fd[1],fd[0],0]);bird=c0+[0,0,c['h']-3+.6*math.sin(t*2.)]+sd*1.2*math.sin(t*1.2);cm=bird+fd*9.5*math.cos(an)+sd*9.5*math.sin(an)+[0,0,2.2+1.2*w_];lk=bird+[0,0,.4]-fd*2;d=lk-cm;d/=np.linalg.norm(d);dr=fd
             if f.n=='natsu':
-                h=c['h']-11*math.sin(min(1,u*1.15)*3.1416)**1;cm=(g(s-6)+g(s)+g(s+6))/3+[0,0,h];lk=(g(s+50)+g(s+80)+g(s+110))/3+[0,0,h-13];d=lk-cm;d/=np.linalg.norm(d);bird=cm+d*11.5+[0,0,1.0+.5*math.sin(t*2.1)]+side*(2.0+1.0*math.sin(t*1.25+.6))
+                h=c['h']-11*math.sin(min(1,u*1.15)*3.1416)**1;cm=(g(s-6)+g(s)+g(s+6))/3+[0,0,h];lk=(g(s+50)+g(s+80)+g(s+110))/3+[0,0,h-13];d=lk-cm;d/=np.linalg.norm(d);bird=cm+d*11.5+[0,0,1.0+.5*math.sin(t*2.1)]-side*(1.5+.6*math.sin(t*1.25+.6))
         else:
             k=np.linspace(0,1,len(c['cam']));e=u if f.n=='umi' else u*u*(3-2*u);e=e if f.n!='umi' else e+(.05*math.sin(e*math.pi*2))*-1;cm=CubicSpline(k,np.array(c['cam'],float))(e);lk=CubicSpline(k if len(c['look'])==len(k) else np.linspace(0,1,len(c['look'])),np.array(c['look'],float))(e);d=lk-cm;d/=np.linalg.norm(d)
             if f.n=='eki':
@@ -190,7 +190,7 @@ class Film:
         if amp==0: f.bird['wingR'][0].rotation_euler=(0,1.1,0);f.bird['wingL'][0].rotation_euler=(0,-1.1,0)
         f.bird['tail'][0].rotation_euler=(-.1-.1*math.sin(ph*.5),0,0)
         for i,o in enumerate(f.tram):
-            L=f.rl();q=(60+t*15-i*17) if f.n=='eki' else (c['a']+(c['b']-c['a'])*u+58+t*2-i*17);p,ta=L(q);o.location=(p[0],p[1],r.H(p[0],p[1])[0]+.45);o.rotation_euler[2]=math.atan2(ta[1],ta[0])+math.pi/2
+            L=f.rl();q=(60+t*15-i*17) if f.n=='eki' else (c['a']+(c['b']-c['a'])*u+58+t*2-i*17);p,ta=L(q);o.location=(p[0],p[1],(p[2] if len(p)>2 else r.H(p[0],p[1])[0])+.45);o.rotation_euler[2]=math.atan2(ta[1],ta[0])+math.pi/2
         for i,o in enumerate(f.boats): o.location.z=.2+.3*math.sin(t*1.3+i);o.rotation_euler[0]=.05*math.sin(t*1.1+i*2);o.rotation_euler[1]=.07*math.sin(t*.9+i)
         if f.n=='umi':
             for i,(hd,nk) in enumerate(f.dg):
@@ -207,6 +207,8 @@ class Film:
             bad=np.linalg.norm(p-cm,axis=1)<9;V=np.stack(V,1);V[bad]=p[bad][:,None];f.bt.data.vertices.foreach_set('co',V.astype('f4').ravel());f.bt.data.update()
     def rl(f):
         if hasattr(f,'_rl'): return f._rl
+        if f.n=='natsu':  # the surveyed rails, exported together with the game stage (includes the bridge deck)
+            import json;j=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../enoshima/data/s2.json')));q=np.array(j['rail']);cx,cy=j['center'];P=np.c_[q[:,0]+cx,cy-q[:,2],q[:,1]];L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[:,:2],axis=0),axis=1))];k=L[-1]/f.route[0][-1];g=lambda a:np.array([np.interp(a*k,L,P[:,i]) for i in range(3)]);f._rl=lambda a:(g(a),(g(a+2)-g(a-2))[:2]);return f._rl
         P=R.line(f.r.w,'rail',['江ノ島電鉄','Enoden'],(17,-107),(-265,-1550)) if f.n=='eki' else f.route[1]
         if f.n=='eki':P=P[::-1]
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
