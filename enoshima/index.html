@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ピロの かぞえるたび</title>
+<meta name="claude:search" content="5歳くらいの子ども向けの3Dさんすうゲーム。とんびのひな「ピロ」が、四季の藤沢の町を飛びながらおてだまを投げ、かずをかぞえる・くらべる・たす・ひく遊びをして江の島をめざす。実際の標高と地図から作った紙細工の町、オープニング映像、和楽器の曲つき。">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <button id="bHome" class="rnd" aria-label="ちずへ もどる"><svg viewBox="0 0 24 24"><path d="M3 12 12 4l9 8M6 10v10h12V10"/></svg></button>
+  <div id="track"><div id="rail"></div><div id="fill"></div><div id="ticks"></div><div id="tram"></div></div>
+  <button id="bSnd" class="rnd" aria-label="おと"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16 9q2 3 0 6M18.500 7q3.500 5 0 10"/></svg></button>
+</div>
+<button id="ask" hidden><div id="askT"></div><div id="askV"></div></button>
+<div id="count" aria-hidden="true"></div>
+<div id="say" hidden></div>
+<section id="title" class="scr">
+  <h1><span>ピロの</span><b>かぞえるたび</b><em>ふじさわ から えのしま へ</em></h1>
+  <div class="btns"><button id="bPlay" class="big">はじめる</button><button id="bMovie" class="sub">オープニングを みる</button></div>
+  <p id="load">よみこみちゅう… <i id="pct">0</i>%</p>
+</section>
+<section id="movie" class="scr" hidden><video id="vid" playsinline preload="metadata" poster="data/poster.jpg" src="data/opening.mp4"></video><button id="bSkip">とばす</button></section>
+<section id="map" class="scr" hidden><div id="mapIn"><img src="data/map.jpg" alt="ふじさわと えのしまの ちず"><svg id="mapS" viewBox="0 0 1200 1640"></svg></div><h2>どこへ いく？</h2></section>
+<section id="done" class="scr" hidden><div class="card"><h2 id="dT"></h2><div id="stars"></div><p id="dP"></p><button id="bNext" class="big">つぎへ</button></div></section>
+<div id="fade"></div>
+<details id="cred"><summary>つかった データ</summary><p>標高: 国土地理院の標高データ（Mapterhorn 経由）を加工。地図: © OpenStreetMap contributors, Overture Maps Foundation（ODbL）。家の形・色・木の位置・高さは作品用に演出しています。曲・絵・キャラクターはオリジナル。音源: MuseScore General SoundFont（MIT）、3D表示: three.js（MIT）。</p></details>
+<script type="module" src="game.js"></script>
+</body>
+</html>
