@@ -1,5 +1,5 @@
 """world -> compact binaries for the browser game (three.js space: X=east, Y=up, Z=-north)"""
-import numpy as np, json, math, os, sys, shapely, shapely.ops
+import base64, numpy as np, json, math, os, sys, shapely, shapely.ops
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 import world as Wd, region as R, assets as A
@@ -22,7 +22,7 @@ class Bin:
         e=dict(n=len(u),i=len(inv),sc=float(sc),mid=[float(x) for x in mid],p=s.put(np.ascontiguousarray(u[:,:8])),c=s.put(np.ascontiguousarray(u[:,8:12])))
         if n is not None: e['nr']=s.put(np.ascontiguousarray(u[:,12:16]))
         e['w']=2 if len(u)<65536 else 4;e['ix']=s.put(inv.astype('u2' if e['w']==2 else 'u4'));s.ix[name]=e;return e
-    def save(s,f,meta={}): open(f'{OUT}/{f}.bin','wb').write(s.b);json.dump(dict(geo=s.ix,**meta),open(f'{OUT}/{f}.json','w'),separators=(',',':'));print(f,len(s.b)//1024,'KB')
+    def save(s,f,meta={}): open(f'{OUT}/{f}.b64.txt','w').write(base64.b64encode(bytes(s.b)).decode());json.dump(dict(geo=s.ix,**meta),open(f'{OUT}/{f}.json','w'),separators=(',',':'));print(f,len(s.b)//1024,'KB')
 def yup(v): return np.c_[v[:,0],v[:,2],-v[:,1]]
 def cast():
     b=Bin()
