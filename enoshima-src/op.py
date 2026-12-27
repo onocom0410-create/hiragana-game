@@ -6,7 +6,7 @@ FPS=24
 def seg(p,z): return dict(p=p,z=z)
 # each shot: seconds, season, region box, camera keys (x,y,h above datum), look keys, sun, sky, trees
 SH={
- 'eki':dict(T=8.5,se=None,box=(-420,-420,420,460),cam=[(200,-300,215),(135,-235,160),(82,-185,112),(46,-152,82),(30,-140,72)],look=[(0,-20,8),(0,-8,16),(0,0,24),(4,-10,44),(12,-40,62)],fl=30,sun=((.95,0,-.9),(1,.86,.68),3.7),sky=((.42,.62,.95),(1.,.88,.74)),bird=[(-14,-4,46),(-10,-26,52),(0,-60,62),(19,-92,65),(25.500,-115.5,69.2)]),
+ 'eki':dict(T=8.5,se=None,box=(-560,-420,560,1050),cam=[(200,-300,215),(135,-235,160),(82,-185,112),(46,-152,82),(30,-140,72)],look=[(0,-20,8),(0,-8,16),(0,0,24),(4,-10,44),(12,-40,62)],fl=30,sun=((.95,0,-.9),(1,.86,.68),3.7),sky=((.42,.62,.95),(1.,.88,.74)),bird=[(-14,-4,46),(-10,-26,52),(0,-60,62),(19,-92,65),(25.500,-115.5,69.2)]),
  'haru':dict(T=6.5,se=0,box=(560,-960,1900,60),route='haru',a=80,b=560,h=27,fl=26,sun=((.80,0,-.5),(1,.92,.84),3.7),sky=((.50,.73,.98),(.98,.90,.93))),
  'natsu':dict(T=6.5,se=1,box=(-820,-2700,120,-1300),route='natsu',a=80,b=480,h=25,fl=24,sun=((.70,0,1.2),(1,.95,.84),4.2),sky=((.27,.60,.98),(.84,.95,1.))),
  'aki':dict(T=6.5,se=2,box=(-2350,-1300,-1250,150),route='aki',a=60,b=540,h=27,fl=26,sun=((1.12,0,1.0),(1,.80,.55),4.0),sky=((.46,.64,.90),(1.,.82,.58))),
@@ -33,7 +33,10 @@ def water_mat(sea):
 class Film:
     def __init__(f,name,w,h,spp,quick=False):
         f.n=name;f.c=c=SH[name];s=f.s=scene(w,h,spp);s.view_settings.view_transform='Khronos PBR Neutral';s.view_settings.look='None';s.view_settings.exposure=.12
-        W=Wd.get();r=f.r=R.Region(W,c['box'],c['se'],tres=1.,seed=11);r.tidal=name=='umi';f.mt=mat('paper',.88,.12,grain=1.2);f.sm=mat('soft',.55,.3);tmp=f'{Wd.D}/op_{name}.png'
+        clear=lambda x,y:((abs(x)<84)&(abs(y+6)<46))|((x>-50)&(x<75)&(y<-40)&(y>-135))
+        W=Wd.get();r=f.r=R.Region(W,c['box'],c['se'],tres=1.,seed=11);
+        if name=='eki': r.bm=np.where(clear(r.X,r.Y),0,r.bm)
+        r.tidal=name=='umi';r.paved=.9 if name=='eki' else 0;f.mt=mat('paper',.88,.12,grain=1.2);f.sm=mat('soft',.55,.3);tmp=f'{Wd.D}/op_{name}.png'
         if not os.path.exists(tmp): 
             from PIL import Image;Image.fromarray((np.clip(r.texture(),0,1)[::-1]*255).astype('u1')).save(tmp)
         r.S;v,fc,uv=r.ground(5. if name=='umi' else 3.);o=mesh('ground',M(v,fc,'#fff',True));u=o.data.uv_layers.new();u.data.foreach_set('uv',uv[fc].astype('f4').ravel());o.data.materials.append(tex_mat('g',tmp))
@@ -45,8 +48,8 @@ class Film:
         # houses with hinge animation
         import shapely;ln=shapely.LineString(f.path)
         lm=[('bigstation',0,-4,4,1.45)] if name=='eki' else [('hall',141,1124,0,1.5)] if name=='fuyu' else [('candle',-773,-4287,0,1.45),('gate',-631,-4194,20,1.6),('torii',-585,-3985,20,1.7),('shrine',-690,-4215,30,1.),('station',-354,-3190,60,1.)] if name=='umi' else []
-        skip=lambda x,y:any(math.hypot(x-a,y-b)<(74 if k=='bigstation' else 30 if k=='hall' else 24 if k=='station' else 17)*s_ for k,a,b,_,s_ in lm)
-        near=lambda x,y:ln.distance(shapely.Point(x,y))<(230 if name!='eki' else 260)
+        skip=lambda x,y:any(math.hypot(x-a,y-b)<(0 if k=='bigstation' else 30 if k=='hall' else 24 if k=='station' else 17)*s_ for k,a,b,_,s_ in lm) or (name=='eki' and clear(x,y))
+        near=lambda x,y:ln.distance(shapely.Point(x,y))<(230 if name!='eki' else 430)
         h_,idx,keep=r.houses(near,skip);f.hv=h_.v.copy();f.hi=idx;f.hc=np.array([k['c'] for k in keep]);f.hz=r.H(f.hc[:,0],f.hc[:,1])
         rng=np.random.default_rng(5);an=rng.uniform(0,6.283,len(keep));f.hax=np.c_[np.cos(an),np.sin(an)];f.hj=rng.uniform(-.35,.35,len(keep));f.hw=np.array([math.sqrt(k['a'])*.5 for k in keep]);f.ho=mesh('houses',h_,f.mt)
         for q in(r.tracks(f.path,320),r.bridges()):
@@ -58,13 +61,23 @@ class Film:
         if r.sea.max()>.5: f.make_sea()
         tr=r.trees(wood=.0055,street=.0034 if name=='fuyu' else .0024 if name=='eki' else .0013,maxn=9000);pr={}
         f.tr=[]
+        land=nd_g2(np.maximum(r.sea,r.riv),14/r.tres)
         for k,x,y,z,sc,rt in tr:
+            if r.at(land,x,y)[0]>.55 or (name=='eki' and clear(x,y)): continue
             if any(math.hypot(x-a,y-b)<(9 if kk=='torii' else 22)*s_ for kk,a,b,_,s_ in lm): continue
             i=int(abs(x)*7)%4;nr=ln.distance(shapely.Point(x,y))<150;key=(k,i,nr)
-            if key not in pr: pr[key]=mesh(k,A.TREES[k](i,3.4 if nr else 1.1),f.leaf(),False)
+            if key not in pr:
+                tm=A.TREES[k](i,3.4 if nr else 1.1)
+                if k=='sakura': tm.c=np.clip(np.asarray(tm.c)*[1.05,.93,.86],0,1)  # bounce sky light turns pink to mauve otherwise
+                pr[key]=mesh(k,tm,f.leaf(),False)
             o=bpy.data.objects.new('t',pr[key]);o.location=(x,y,z);o.rotation_euler[2]=rt;bpy.context.collection.objects.link(o);f.tr.append((o,x,y,sc,rng.uniform(0,6.28)))
         FN=dict(bigstation=A.bigstation,hall=lambda:A.hall(snow=True),candle=A.candle,gate=A.gate,torii=A.torii,shrine=lambda:A.hall(20,16,5.5,'#4d8f86','#c8402e'),station=A.station);f.lm={}
         for k,a,b,ro,s_ in lm: o=mesh(k,FN[k](),f.mt);o.location=(a,b,r.H(a,b)[0]-.3);o.rotation_euler[2]=math.radians(ro);o.scale=(s_,)*3;f.lm[k]=(o,s_)
+        if name=='eki':  # bus terminal: two planted islands, buses round them
+            for cx,cy in((-12,-88),(38,-88)):
+                z=r.H(cx,cy)[0];o=mesh('isl',lathe([(0,.5),(11,.5),(12,.25),(12,-1)],'#8fc765',36),f.mt);o.location=(cx,cy,z);o.scale=(1.5,1,1)
+                for i,(a_,b_) in enumerate(((-9,-2),(-3,4),(3,-4),(9,2),(0,0))): o=bpy.data.objects.new('t',mesh('t',A.TREES['green'](i,2.),f.leaf(),False));bpy.context.collection.objects.link(o);o.location=(cx+a_,cy+b_,z+.4);f.tr.append((o,cx+a_,cy+b_,7.,i))
+                for i in range(4): an=i*1.571+.6+cx*.1;o=mesh('bus',A.bus(['#e4572e','#2a8fbd','#3f9b57','#f0b429'][i]),f.mt);o.location=(cx+25*math.cos(an),cy+18.5*math.sin(an),z+.1);o.rotation_euler[2]=math.atan2(18.5*math.cos(an),-25*math.sin(an))+math.pi/2;o.scale=(1.5,)*3
         # trams
         f.tram=[]
         if name in('natsu','eki'):
@@ -120,6 +133,7 @@ class Film:
     def dragon(f):
         f.dg=[];m,(a,h)=A.dragon_head();hd=m.copy().add(h)
         for i in range(5): f.dg.append((mesh('dh',hd,f.sm),mesh('dn',M([(0,0,0),(1,0,0),(0,1,0)],[[0,1,2]]),f.sm)))
+        f.dr=[[mesh('ring',lathe([(.80,0),(1,.02)],'#ffffff',40),mat('foam',.9,.05,emit=.15)) for _ in range(2)] for i in range(5)]
     def bits(f):
         c=dict(haru='#ffc3d8',aki='#e9722c',fuyu='#ffffff').get(f.n);f.bt=None
         if not c: return
@@ -148,8 +162,9 @@ class Film:
         if f.n=='eki': a=np.clip((t*105-15-np.hypot(f.hc[:,0],f.hc[:,1])+f.hj*60)/70,0,1)
         else:
             sp=np.linalg.norm(np.diff(f.path[[0,-1]],axis=0));a=np.clip((330-dist+f.hj*110)/80,0,1) if f.n!='umi' else np.ones(len(dist))
-        k=1-(1-a)**3*np.cos(a*math.pi*1.7);k=np.where(a<=0,0,np.where(a>=1,1,k));ang=(1-k)*math.pi*.49;ca,sa=np.cos(ang)[f.hi],np.sin(ang)[f.hi]
-        ax=f.hax[f.hi];rel=f.hv[:,:2]-f.hc[f.hi];w=f.hw[f.hi];p=(rel*ax).sum(1)+w;zz=f.hv[:,2]-f.hz[f.hi];p2=p*np.where(k[f.hi]<.02,1,1)*1.;nx_=p2*ca-np.maximum(zz,0)*sa*-1;nz=np.where(zz>0,zz*ca-0*sa,zz);V=np.empty_like(f.hv);V[:,:2]=f.hv[:,:2]+ax*(nx_-p)[:,None];V[:,2]=f.hz[f.hi]+nz-p*0+np.where(k[f.hi]<.995,.05,0)
+        # houses start as a flat plan printed on the paper, then turn a little and spring up to height
+        k=1-(1-a)**3*np.cos(a*math.pi*1.7);k=np.where(a<=0,.004,np.where(a>=1,1,np.maximum(k,.004)));tw=np.sin(np.clip(a*1.6,0,1)*math.pi)*(.5+f.hj*.8)*np.where(f.hw<22,1,.25);sq=1-.10*np.sin(np.clip(a*1.3,0,1)*math.pi)
+        ca,sa=(np.cos(tw)*sq)[f.hi],(np.sin(tw)*sq)[f.hi];rel=f.hv[:,:2]-f.hc[f.hi];V=np.empty_like(f.hv);V[:,0]=f.hc[f.hi,0]+rel[:,0]*ca-rel[:,1]*sa;V[:,1]=f.hc[f.hi,1]+rel[:,0]*sa+rel[:,1]*ca;zz=f.hv[:,2]-f.hz[f.hi];V[:,2]=f.hz[f.hi]+np.where(zz>0,zz*k[f.hi]+.25*(k[f.hi]<.05),zz)
         f.ho.data.vertices.foreach_set('co',V.astype('f4').ravel());f.ho.data.update()
         for o,x,y,sc,ph in f.tr:
             dd=math.hypot(x-cm[0],y-cm[1])
@@ -180,7 +195,11 @@ class Film:
         if f.n=='umi':
             for i,(hd,nk) in enumerate(f.dg):
                 q=np.clip((t-1.9-.2*i)/1.4,0,1)*np.clip((9.8-t-.1*i)/1.2,0,1);q=q*q*(3-2*q);x0,y0=-770+(i-2)*37,-3800-(i-2)*12+abs(i-2)*9;zt=-48+q*(48+50-abs(i-2)*12)+1.2*math.sin(t*1.6+i);fc=math.atan2(cm[1]-y0,cm[0]-x0)+math.pi/2;hd.location=(x0+4*math.sin(t*.8+i),y0,zt);hd.scale=(29,)*3;hd.rotation_euler=(.12*math.sin(t*1.5+i),.1*math.sin(t+i),fc)
-                a0=np.array([hd.location.x,hd.location.y,zt+3]);bk=np.array([math.cos(fc+math.pi/2),math.sin(fc+math.pi/2)]);b0=np.array([-770+(i-2)*15,-3800-(i-2)*4,-30.]);b0[:2]+=bk*22;c0=a0*.5+b0*.5;c0[:2]+=bk*20;s_=np.linspace(0,1,16)[:,None];Pn=a0*(1-s_)**2+2*s_*(1-s_)*c0+s_**2*b0;m=tube(Pn,np.linspace(8.2,14.,16),'#1f9d94',14);k_=np.arange(len(m.f));m.c[(k_//2)%14<4]=hx('#ffe9b8');me=mesh('x',m,f.sm,False);old=nk.data;nk.data=me;bpy.data.meshes.remove(old)
+                e0=i-2;a0=np.array([hd.location.x,hd.location.y,zt+3]);bk=np.array([math.cos(fc+math.pi/2),math.sin(fc+math.pi/2)]);sd=np.array([-bk[1],bk[0]]);sd=sd*(1 if sd[0]>0 else -1);b0=np.array([-770+e0*24,-3800-e0*7,-24.]);b0[:2]+=bk*16;up=max(10,a0[2]-b0[2]);c0=a0.copy();c0[:2]+=bk*30-sd*e0*3;c0[2]-=up*.10;c4=b0.copy();c4[2]+=up*.52;c4[:2]+=sd*(e0*13+(14 if e0==0 else 0)+6*math.sin(t*.9+i*1.3))-bk*14
+                s_=np.linspace(0,1,30)[:,None];Pn=a0*(1-s_)**3+3*s_*(1-s_)**2*c0+3*s_**2*(1-s_)*c4+s_**3*b0
+                NR=16;m=tube(Pn,np.linspace(6.2,12.5,30),'#1f9d94',NR);ce=m.v[m.f].mean(1);ax_=Pn[np.argmin(((ce[:,None]-Pn[None])**2).sum(2),1)];dv=ce-ax_;dv/=np.linalg.norm(dv,axis=1)[:,None]+1e-9;fr_=-(dv[:,:2]@bk);ring=np.argmin(((ce[:,None]-Pn[None])**2).sum(2),1);m.c[ring%3==0]=hx('#157a80');bl=fr_>.80;m.c[bl]=hx('#ffeab8');m.c[bl&(ring%2==0)]=hx('#f3d596')
+                me=mesh('x',m,f.sm,False);old=nk.data;nk.data=me;bpy.data.meshes.remove(old)
+                for j,o in enumerate(f.dr[i]): z_=(t*.4+j/2+i*.21)%1;o.location=(*(b0*.62+c4*.38)[:2],.5+.05*j);kk=(12+z_*20)*q;o.scale=(kk,kk,1);o.hide_render=bool(q<.25 or z_>.92)
         if f.bt is not None:
             b=np.array([70,70,34.]);p=f.bp+np.array([t*2.2,t*.8,-t*(2.6 if f.n!='fuyu' else 1.9)])+np.c_[np.sin(t*.8+f.ba[:,0])*1.2,np.cos(t*.7+f.ba[:,1])*1.2,0*f.ba[:,0]];ct=cm+d*42;p=(p-ct+b)%(2*b)-b+ct
             a=f.ba+t*np.array([1.4,1.1,.7]) if f.n!='fuyu' else f.ba;u1=np.c_[np.cos(a[:,0])*np.cos(a[:,2]),np.sin(a[:,2])*np.cos(a[:,0]),np.sin(a[:,0])];u2=np.c_[-np.sin(a[:,2]),np.cos(a[:,2]),0*a[:,0]];V=[]

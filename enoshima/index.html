@@ -15,18 +15,20 @@
   <div id="track"><div id="rail"></div><div id="fill"></div><div id="ticks"></div><div id="tram"></div></div>
   <button id="bSnd" class="rnd" aria-label="おと"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="on" d="M16 9q2 3 0 6M18.500 7q3.500 5 0 10"/></svg></button>
 </div>
-<button id="ask" hidden><div id="askT"></div><div id="askV"></div></button>
+<button id="ask" hidden><div id="askT"></div><div id="askV"></div><svg class="spk" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9q2 3 0 6M18.500 7q3.500 5 0 10"/></svg></button>
+<button id="bell" hidden>できた！</button>
+<div id="hand" hidden><svg viewBox="0 0 48 56"><path d="M18 30V8a5 5 0 0 1 10 0v15l11 3a6 6 0 0 1 4 7l-3 14a7 7 0 0 1-7 5H22a8 8 0 0 1-6-3L5 36a4.500 4.500 0 0 1 7-6z" fill="#fff8e9" stroke="#1d4f91" stroke-width="3.500" stroke-linejoin="round"/></svg></div>
 <div id="count" aria-hidden="true"></div>
 <div id="say" hidden></div>
 <section id="title" class="scr">
   <h1><span>ピロの</span><b>かぞえるたび</b><em>ふじさわ から えのしま へ</em></h1>
-  <div class="btns"><button id="bPlay" class="big">はじめる</button><button id="bMovie" class="sub">オープニングを みる</button></div>
+  <div class="btns"><button id="bPlay" class="big">はじめる</button><button id="bMovie" class="sub">おはなしを みる</button></div>
   <p id="load">よみこみちゅう… <i id="pct">0</i>%</p>
 </section>
 <section id="movie" class="scr" hidden><video id="vid" playsinline preload="metadata" poster="data/poster.jpg" src="data/opening.mp4"></video><button id="bSkip">とばす</button></section>
 <section id="map" class="scr" hidden><div id="mapIn"><img src="data/map.jpg" alt="ふじさわと えのしまの ちず"><svg id="mapS" viewBox="0 0 1200 1640"></svg></div><h2>どこへ いく？</h2></section>
 <section id="done" class="scr" hidden><div class="card"><h2 id="dT"></h2><div id="stars"></div><p id="dP"></p><button id="bNext" class="big">つぎへ</button></div></section>
-<div id="fade"></div>
+<div id="fade"><img src="data/load.png" alt=""><p>よみこみちゅう…</p></div>
 <details id="cred"><summary>つかった データ</summary><p>標高: 国土地理院の標高データ（Mapterhorn 経由）を加工。地図: © OpenStreetMap contributors, Overture Maps Foundation（ODbL）。家の形・色・木の位置・高さは作品用に演出しています。曲・絵・キャラクターはオリジナル。音源: MuseScore General SoundFont（MIT）、3D表示: three.js（MIT）。</p></details>
 <script type="module" src="game.js"></script>
 </body>

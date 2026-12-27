@@ -62,6 +62,8 @@ class Region:
         r.roads=[(g,k,n) for g,k,n in w['roads'] if g.intersects(r.box)]
         r.rails=[(g,n) for g,n in w['raill'] if g.intersects(r.box)]
         r.sea=np.clip(nd.gaussian_filter(r.up(w['sea']),1.6)*3-1,0,1);r.riv=np.clip(nd.gaussian_filter(r.up(w['riv']),1.5)*2.4-.6,0,1)
+        if r.sea.max()>.5:  # slivers of land left in the water are survey noise at this scale
+            land=np.maximum(r.riv,r.sea)<.6;e=nd.distance_transform_edt(land)*r.tres>11;thin=land&(nd.distance_transform_edt(~e)*r.tres>13);r.sea=np.maximum(r.sea,nd.gaussian_filter(nd.maximum_filter(thin.astype('f4'),5),1.))
         r.road=r.draw([g.buffer(k/2+.6,cap_style=2) for g,k,n in r.roads],2)
         r.rail=r.draw([g.buffer(2.4,cap_style=2) for g,n in r.rails],2)
         r.B=[b for b in w['B'] if r.x0+8<b['c'][0]<r.x1-8 and r.y0+8<b['c'][1]<r.y1-8]
@@ -83,7 +85,9 @@ class Region:
         s=r.S(r.X,r.Y);n=lambda k,q:nd.zoom(r.rng.normal(size=(int(r.ny/k)+3,int(r.nx/k)+3)),k,order=1)[:r.ny,:r.nx]*q
         im=s@GROUND
         def mix(m,c): nonlocal im;m=np.clip(m,0,1)[...,None];im=im*(1-m)+c*m
-        mix(np.clip(n(60,.5)+n(17,.35),0,.6),s@PARK);mix(r.park*.9,s@PARK);mix(r.wood,s@WOOD)
+        mix(np.clip(n(60,.5)+n(17,.35),0,.6),s@PARK);
+        if getattr(r,'paved',0): mix(r.paved*np.clip(.92+n(40,.10),0,1),s@np.array([hx('#e9ddc6'),hx('#e7dfcd'),hx('#dcc6a2'),hx('#f4f4f6')]))
+        mix(r.park*.9,s@PARK);mix(r.wood,s@WOOD)
         mix(r.sand,hx('#f3dfae'))
         bank=np.clip(1-np.abs(r.dw-3.5)/3.5,0,1)*(r.dw>0);mix(bank*.75*(1-r.sand),s@np.array([hx('#8fc765'),hx('#79bb58'),hx('#cf9a48'),hx('#ffffff')]))
         edge=r.draw([g.buffer(k/2+1.7,cap_style=2) for g,k,n_ in r.roads if k>5],2);mix(edge,hx('#efe6d6')*(1-s[...,3:])+hx('#ffffff')*s[...,3:])

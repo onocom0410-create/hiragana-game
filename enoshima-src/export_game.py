@@ -1,5 +1,5 @@
 """world -> compact binaries for the browser game (three.js space: X=east, Y=up, Z=-north)"""
-import numpy as np, json, math, os, sys, shapely
+import numpy as np, json, math, os, sys, shapely, shapely.ops
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image
 import world as Wd, region as R, assets as A
@@ -32,7 +32,7 @@ def cast():
         q,(a,h)=f();m(k,q);m(k+'_a',a);m(k+'_h',h)
     m('otedama',A.otedama());m('sunflower',A.sunflower());m('boat',A.boat());m('boat2',A.boat('#ffd34e'))
     for k,f in A.TREES.items():
-        for i in range(2): m(f't_{k}{i}',f(i+1,.9));m(f'f_{k}{i}',f(i+1,.22))
+        for i in range(2): m(f't_{k}{i}',f(i+1,.9));m(f'f_{k}{i}',f(i+1,.11))
     m('bush0',A.bush(['#57a844','#3f8f3a','#6fbb4b'],1));m('train',A.train());m('torii',A.torii());m('candle',A.candle());m('gate',A.gate());m('hall',A.hall(snow=True));m('shrine',A.hall(20,16,5.5,'#4d8f86','#c8402e'));m('station',A.station());m('bigstation',A.bigstation())
     b.save('cast')
 def paths(w):
@@ -64,6 +64,17 @@ def stage(i):
     wat=np.maximum(r.riv,r.sea)>.5;d=nd.distance_transform_edt(wat)*r.tres;d[~wat]=-np.minimum(nd.distance_transform_edt(~wat)[~wat]*r.tres,20)
     op=np.clip(nd.gaussian_filter(r.sea[::4,::4],60/(4*r.tres))*2.6-1.1,0,1).repeat(4,0).repeat(4,1)[:r.ny,:r.nx];enc=np.zeros((r.ny,r.nx,3),'u1');enc[...,0]=np.clip((d+20)/100*255,0,255);enc[...,1]=op*255;Image.fromarray(enc[::-1]).resize((int(r.nx*r.tres/2),int(r.ny*r.tres/2)),Image.BILINEAR).save(f'{OUT}/s{i+1}_shore.png',optimize=True)
     skip=lambda x,y:any(math.hypot(x-a,y-c)<(26 if n=='hall' else 24 if n=='station' else 17)*s for n,a,c,_,s in MARK[i])
+    # nothing may stand in the flight path, in front of the answer cards, or on the railway
+    pz=nd.gaussian_filter1d(r.H(P[:,0],P[:,1],True),6);fly=[17.5,17.5,17.5,19,17][i];cum=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
+    raw=shapely.unary_union([g for g,n in r.rails if '江ノ島電鉄' in n or 'Enoden' in n]) if i==1 else None
+    ban=set()
+    for bb in r.B:
+        if len(bb['q'])<3: continue
+        q=shapely.Polygon(bb['q']);d_=ln.distance(q)
+        if d_>32 and not(raw is not None and raw.distance(q)<5): continue
+        top=float(r.H(*bb['c'])[0])+bb['h']*R.BH+2.5;lim=float(np.interp(ln.project(q.centroid),cum,pz))+fly
+        if (d_<17 and top>lim-6) or (d_<32 and top>lim+(d_-17)*.5) or (raw is not None and raw.distance(q)<5): ban.add(tuple(bb['c']))
+    print('cleared',len(ban));sk0=skip;skip=lambda x,y:sk0(x,y) or (x,y) in ban
     h,idx,keep=r.houses(lambda x,y:ln.distance(shapely.Point(x,y))<110,skip,290 if i<4 else 380,P)
     zb=r.H([k['c'][0] for k in keep],[k['c'][1] for k in keep]);cent=np.array([k['c'] for k in keep]);hv=h.v
     shade=np.clip(.74+.26*(hv[:,2]-zb[idx])/3.5,.74,1)
@@ -75,10 +86,30 @@ def stage(i):
     kinds=sorted({x[0] for x in T});TT=[[kinds.index(T[j][0]),round(T[j][1]-cx,1),round(T[j][3],1),round(cy-T[j][2],1),round(T[j][4],1),round(T[j][5],1),int(dist[j]<42)] for j in o]
     z=nd.gaussian_filter1d(r.H(P[:,0],P[:,1],True),6)
     mk=[dict(k=n,p=[a-cx,float(r.H(a,c)[0]),cy-c],r=ro,s=s) for n,a,c,ro,s in MARK[i]]
-    rl=[]
-    for g,n in r.rails:
-        if ('江ノ島電鉄' in n or 'Enoden' in n) and i==1: rl.append(1)
-    b.save(f's{i+1}',dict(path=[[round(float(x-cx),2),round(float(q),2),round(float(cy-y),2)] for (x,y),q in zip(P,z)],trees=TT,kinds=kinds,size=[float(hi[0]-lo[0]),float(hi[1]-lo[1])],center=[float(cx),float(cy)],marks=mk,sea=0.,bridge=[]))
+    rl=None
+    if raw is not None:  # the tram follows the surveyed rails themselves
+        import networkx as nx;G=nx.Graph()
+        for g,n in r.rails:
+            if '江ノ島電鉄' in n or 'Enoden' in n:
+                for h_ in(g.geoms if hasattr(g,'geoms') else[g]):
+                    c=[tuple(np.round(v[:2],1)) for v in np.array(h_.segmentize(3.).coords)]
+                    for u_,v_ in zip(c,c[1:]):
+                        if u_!=v_:G.add_edge(u_,v_,weight=math.dist(u_,v_)*(1+.02*ln.distance(shapely.Point(*u_))))
+        N=np.array(G.nodes);dg=[G.degree(tuple(v)) for v in N]
+        for a_ in np.nonzero(np.array(dg)==1)[0]:  # close gaps only at loose ends, never hop between parallel tracks
+            e_=np.linalg.norm(N-N[a_],axis=1);k_=np.argsort(e_)[1:8]
+            for z_ in k_:
+                if e_[z_]<6: G.add_edge(tuple(N[a_]),tuple(N[z_]),weight=1+4*e_[z_])
+        comp=max(nx.connected_components(G),key=len);print('rail net',len(N),'main part',len(comp));Nc=np.array([v for v in comp]);ne=lambda q_:tuple(Nc[np.argmin(np.linalg.norm(Nc-q_,axis=1))])
+        q=np.array(nx.shortest_path(G,ne(P[0]),ne(P[-1]),weight='weight'));lq=shapely.LineString(q);q=np.array([lq.interpolate(t).coords[0] for t in np.arange(0,lq.length,3.)]);Pf=np.array([ln.interpolate(ln.project(shapely.Point(*a))).coords[0] for a in q])
+        q=nd.gaussian_filter1d(q,1.5,axis=0);hz=r.H(q[:,0],q[:,1])
+        if len(br.f):  # ride the deck where the line crosses water (parapets stand .95 above it)
+            from scipy.spatial import cKDTree
+            for j,nb in enumerate(cKDTree(br.v[:,:2]).query_ball_point(q,5.)):
+                if nb and br.v[nb,2].max()-.95>hz[j]+.6: hz[j]=br.v[nb,2].max()-.95
+            hz=nd.gaussian_filter1d(nd.maximum_filter1d(hz,3),1.2)
+        print('rail offset max',np.abs(np.linalg.norm(q-Pf,axis=1)).max());rl=[[round(float(x-cx),2),round(float(z_),2),round(float(cy-y),2)] for (x,y),z_ in zip(q,hz)]
+    b.save(f's{i+1}',dict(path=[[round(float(x-cx),2),round(float(q),2),round(float(cy-y),2)] for (x,y),q in zip(P,z)],trees=TT,kinds=kinds,size=[float(hi[0]-lo[0]),float(hi[1]-lo[1])],center=[float(cx),float(cy)],marks=mk,rail=rl))
     return i,len(h.f),len(T),[int(x) for x in(*lo,*hi)]
 def far():
     w=Wd.get();b=Bin();st=75.;xs=np.arange(Wd.X0,Wd.X1+1,st);ys=np.arange(Wd.Y0,Wd.Y1+1,st);X,Y=np.meshgrid(xs,ys);from scipy import ndimage as nd

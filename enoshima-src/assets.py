@@ -8,7 +8,7 @@ def eye(x,y,z,r=.1,look=(0,0),mean=False,happy=False,base='#1d1a22'):
     m.add(ball(1,'#ffffff',18).S(r*1.12,r*.5,r*1.25).T(x,y,z))
     m.add(ball(1,base,16).S(r*.74,r*.34,r*.88).T(x+look[0]*r,y-r*.28,z+look[1]*r))
     m.add(ball(1,'#ffffff',10).S(r*.24,r*.12,r*.26).T(x+look[0]*r+r*.22,y-r*.57,z+look[1]*r+r*.34))
-    if mean: s=1 if x>0 else -1;m.add(bar((x-s*r*1.15,y-r*.5,z+r*.72),(x+s*r*1.2,y-r*.38,z+r*1.5),r*.2,base))
+    if mean: t=np.linspace(-1,1,7);m.add(tube(np.c_[x+t*r*.8,np.full(7,y-r*.4),z+r*1.62+(1-t*t)*r*.32],r*.13,base,5))  # small raised brows: curious, not cross
     return m
 def cheeks(x,y,z,r=.08,c='#ff8f8f'): return M().add(*[ball(1,c,12).S(r*1.2,r*.35,r*.8).T(s*x,y,z) for s in(-1,1)])
 # ---------- hero: Piro, a black-kite chick (tonbi) with an indigo wave scarf
@@ -41,7 +41,7 @@ def hero():
 def faces(y,z,r=.11,dx=.17,look=0):
     a=M();h=M()
     for s in(-1,1): a.add(eye(s*dx,y,z,r,(-s*.1,-.05),True));h.add(eye(s*dx,y,z,r,happy=True))
-    t=np.linspace(-1,1,9);a.add(tube(np.c_[t*.1,np.full(9,y-.035)+.02*t**2,z-.17+.03*np.sin(t*4)],.018,'#3a1c22',6))
+    t=np.linspace(-1,1,9);a.add(tube(np.c_[t*.085,np.full(9,y-.04)+.02*t**2,z-.19+.045*t*t],.018,'#3a1c22',6))
     h.add(sdf(lambda p:np.maximum(el(p,(0,y-.01,z-.13),(.12,.06,.12)),p[...,2]-(z-.13)),'#a8323a',(-.2,y-.15,z-.3),(.2,y+.1,z),30,300));h.add(cheeks(dx+.13,y+.05,z-.11,.06))
     return a,h
 def sakura():
@@ -107,17 +107,17 @@ def leafclump(center,rad,n,cols,size,flat=1.,up=.35,rs=None,double=False):
     cc=C[rs.integers(0,len(C),n)]*(.74+.30*np.clip((d[:,2:]*.5+.5),0,1))*rs.uniform(.93,1.07,(n,1))
     m=M(v,f);m.c=np.clip(np.repeat(cc,2,0),0,1);return m
 def tree(kind,seed=0,leaves=1.):
-    rs=np.random.default_rng(seed*97+hash_(kind));m=M();tips=[]
+    rs=np.random.default_rng(seed*97+hash_(kind));m=M();tips=[];lo=leaves<.15  # lo: seen from afar
     P=dict(sakura=dict(tr='#5b4238',h=.34,sp=.42,cols=['#ffd3e2','#ffc0d6','#ffe6ef','#f7a9c6'],r=.17,fl=.72),
            momiji=dict(tr='#5a4030',h=.32,sp=.36,cols=['#d9402b','#ee6a2a','#f59a2f','#c22f27'],r=.16,fl=.7),
            green=dict(tr='#5b4a34',h=.32,sp=.32,cols=['#3f8f3a','#57a844','#2f7a36','#6fbb4b'],r=.18,fl=.8),
            icho=dict(tr='#6a5640',h=.30,sp=.2,cols=['#ffd23c','#f8bd25','#ffe064','#eaa81c'],r=.16,fl=1.),
            fuyu=dict(tr='#6b5a50',h=.34,sp=.36,cols=[],r=.1,fl=1))[kind]
     def br(a,d,l,r,lv):
-        n=4;pts=[a]
+        n=2 if lo else 4;pts=[a]
         for i in range(n): d=d+rs.normal(0,.13,3)+[0,0,.05];d/=np.linalg.norm(d);pts.append(pts[-1]+d*l/n)
-        m.add(tube(pts,np.linspace(r,r*.62,n+1),P['tr'],6 if lv<2 else 4,True,False))
-        if lv==0 or (kind=='fuyu' and lv<3) or lv<2:
+        m.add(tube(pts,np.linspace(r,r*.62,n+1),P['tr'],(4 if lv<1 else 3) if lo else 6 if lv<2 else 4,True,False))
+        if lv==0 or (kind=='fuyu' and lv<(2 if lo else 3)) or lv<2:
             k=5 if lv==0 else 3
             for j in range(k):
                 an=2*math.pi*(j/k)+rs.uniform(-.4,.4);sp=P['sp']*2.1
@@ -192,6 +192,13 @@ def hall(w=26,d=20,h=6.5,rc='#6d7f86',wall='#8a5a3c',snow=False):
     m.add(roof(w,d,8.8,'#f4f9ff' if snow else rc,3.4,1.,h+1.3,ridge=.5,n=9,thick=.5));m.add(roof(8,5,2.6,'#eef5fd' if snow else rc,1.2,.9,h-.6,ridge=.6).T(0,-d/2-3,0))
     for s in(-1,1): m.add(cyl(.3,h-.8,wall,n=8).T(s*3.6,-d/2-5.2,.6))
     m.add(*[box(8-.0*i,.8,.3*(4-i),'#a9a498',y=-d/2-2.6-.8*i-3) for i in range(4)]);return m
+def bus(c='#e4572e'):
+    m=M()
+    for y0,y1,x,z0,z1,q in((-4.6,4.6,1.25,.5,1.5,c),(-4.6,4.6,1.22,1.5,2.5,'#9fd0e0'),(-4.6,4.6,1.25,2.5,2.95,'#fff6e2')): m.add(box(2*x,y1-y0,z1-z0,q,0,0,z0))
+    for y in(-4.6,-2.3,0,2.3,4.6): m.add(box(2.52,.22,1.0,'#fff6e2',0,max(-4.5,min(4.5,y)),1.5))
+    for y in(-3,3):
+        for x in(-1.1,1.1): m.add(box(.4,1.,1.,'#30343c',x,y,0))
+    return m
 def train():
     """our own little seaside tram, one car (length 12)"""
     g,c='#2f7d4f','#f4e7b8';m=M()
