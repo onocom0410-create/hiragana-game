@@ -62,6 +62,13 @@ def title(im,t):  # t is film time: the kana land on the drum roll, the whole wo
     if t>44.35:
         M=Image.new('RGBA',(W,H),(0,0,0,0));outl(ImageDraw.Draw(M),(W/2,y0+92*K),'ふじさわ から えのしま へ',F(36),'#ffffff',6,'#1d4f91');M.putalpha(M.getchannel('A').point(lambda v:int(v*ez((t-44.35)/.5))));L.alpha_composite(M)
     sh=Image.new('RGBA',(W,H),(20,50,100,0));sh.putalpha(L.getchannel('A').filter(ImageFilter.GaussianBlur(5*K)).point(lambda v:int(v*.45)));im.paste(sh,(0,int(7*K)),sh);im.paste(L,(0,0),L)
+def credit(im,a):  # data credits on the end card, above the game's skip button; the kana font has no Latin letters
+    import re;L=Image.new('RGBA',(W,H),(0,0,0,0));d=ImageDraw.Draw(L);y=H-262*K;d.rounded_rectangle([W*.04,y-14*K,W*.96,y+104*K],radius=16*K,fill=(14,36,66,165))
+    J=F(22);E=ImageFont.truetype('LiberationSans-Bold.ttf',int(22*K))
+    for i,s in enumerate(('地図データ © OpenStreetMap contributors','openstreetmap.org/copyright (ODbL)','標高 基盤地図情報（国土地理院）、Mapterhorn を加工')):
+        r=[(q,E if q[0]<'\u3000' else J) for q in re.findall(r'[ -\u00ff]+|[^ -\u00ff]+',s)];x=W/2-sum(f.getlength(q) for q,f in r)/2
+        for q,f in r: d.text((x,y+(29+34*i)*K-6*K),q,font=f,fill='#ffffff',anchor='ls');x+=f.getlength(q)
+    L.putalpha(L.getchannel('A').point(lambda v:int(v*a)));im.paste(L,(0,0),L)
 def compose(k):
     t=k/FPS;c=[s for s in SHOT if s[1]<=t<s[1]+s[2]]
     if not c: c=[SHOT[-1]]
@@ -80,6 +87,7 @@ def compose(k):
             if r: sl,a=r;sl=sl.resize((int(sl.width*.84),int(sl.height*.84)),Image.LANCZOS);im.paste(sl,(int(-sl.width+(sl.width+22*K)*a),int(52*K)),sl)
     if t<1.: im=Image.blend(Image.new('RGB',(W,H),'#fff6e2'),im,ez(t/1.))
     if t>41.7: title(im,t)
+    if t>44.4: credit(im,ez((t-44.4)/.4))
     return im
 if __name__=='__main__':
     from concurrent.futures import ProcessPoolExecutor

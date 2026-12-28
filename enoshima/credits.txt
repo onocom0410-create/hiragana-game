@@ -1,0 +1,90 @@
+ピロの かぞえるたび ― 使ったデータと素材 / Credits
+（利用条件を確認した日: 2026-12-28）
+
+■ 標高
+基盤地図情報（数値標高モデル）（国土地理院）を加工して作成。
+Mapterhorn が、測量法に基づく国土地理院長承認（使用）R 8JHs 131 を得て作成・配布している地形データを使用。
+  https://service.gsi.go.jp/kiban/app/
+  https://mapterhorn.com/attribution
+解像度を落とし、平らにならし、海・川・岸の高さを変え、町や木を置いています。
+国土地理院が作成したものではありません。地図・測量・防災・ナビゲーションには使えません。
+
+■ 地図
+Map data from OpenStreetMap: © OpenStreetMap contributors, Overture Maps Foundation.
+Available under the Open Database License (ODbL) 1.0.
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+  https://docs.overturemaps.org/attribution/
+Overture Maps 2026-12-16.0 の buildings / transportation / base のうち、
+東経139.43–139.54、北緯35.285–35.385 の範囲。含まれるもの:
+  ・OpenStreetMap（ODbL 1.0）― 道、線路、川、海、土地、ほとんどの建物
+  ・Global ML Building Footprints, Microsoft（ODbL 1.0）― 建物の一部
+  ・Qian Shi, et al. A First High-quality Vector Data of Buildings in East Asian Countries
+    Based on a Comprehensive Large-scale Mapping Framework. Zenodo, 22 July 2023,
+    doi:10.5281/zenodo.8174931（CC BY 4.0）― 建物の一部
+  ・ESA WorldCover（CC BY 4.0）― 森の範囲
+    © ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data (2020)
+    processed by ESA WorldCover consortium
+  CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+変更点: 小さい建物と地下の建物を除き、形を単純にし、高さの情報がない建物は推定し、
+屋根・窓・色・木は演出で加えました。
+
+ODbL 4.6 のための案内: 上の地図データに加えた変更の方法は、すべて次のプログラムで公開しています。
+  https://github.com/onocom0410-create/hiragana-game/tree/main/enoshima-src
+  get_map.py（元データの取得）→ world.py（加工）→ region.py・export_game.py（ゲーム用データ）
+data/ の中の地図をもとにした部分（s1〜s5、far、map.jpg の位置と形のデータ）は、ODbL 1.0 で利用できます。
+
+■ 音
+曲はオリジナル。箏・三味線・太鼓はプログラムで合成。
+オーケストラの音は MuseScore General SoundFont（MIT License）。下に全文。
+
+■ 文字・プログラム
+Zen Maru Gothic © 2021 The Zen Maru Gothic Authors（SIL Open Font License 1.1）https://openfontlicense.org/
+three.js（MIT License）― three.LICENSE.txt
+
+物語・キャラクター・絵・映像・曲はこの作品のオリジナルです。
+
+------------------------------------------------------------
+MuseScore General SoundFont
+Adaptation for MuseScore_General Copyright © 2018-2021 S. Christian Collins
+Debian packaging, Metronome/documentation © 2018-2021 mirabilos
+
+Fluid (R3) Mono GM soundfont (MIT):
+
+Mono version Copyright © 2014-2017 Michael Cowgill
+Temple Blocks instrument Copyright © 2002 Ethan Winer
+Drumline Cymbals Copyright © 2016 Michael Schorsch
+
+(Original Stereo version) Fluid (R3) GM SoundFont (MIT):
+
+Copyright © 2000-2002, 2008 Frank Wen
+Inclusion into Debian derivatives © 2008 Toby Smithe
+
+Fluid was constructed in part from samples found in the public
+domain that I [Frank Wen] edited/cleaned/remixed/programmed and
+largely from recordings of my own and in conjunction with the
+people below who helped along the way: Suren M. Seron,
+Scott Hanan, Steve Aupperle, Chris Gillman, Alex Taubr,
+Chris Prola, Andrew Klenk, Winfried Hubbe, Dylan, Tim, Gort,
+Uros Katic, Ethan Winer (http://www.ethanwiner.com)
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
